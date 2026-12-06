@@ -46,6 +46,9 @@ const nextConfig: NextConfig = {
             expire: 60 * 60 * 24, // 24 hours
         },
     },
+    experimental: {
+        agentUpgrade: false,
+    },
 };
 
 export default nextConfig;
