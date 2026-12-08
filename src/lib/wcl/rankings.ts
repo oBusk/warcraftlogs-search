@@ -191,6 +191,25 @@ export function trimCharacterRankings({
     return { page, hasMorePages, count, rankings: rankings.map(trimRanking) };
 }
 
+export function activeTalentFilters(
+    talentFilters: TalentFilterConfig[],
+): TalentFilterConfig[] {
+    return talentFilters.filter(({ talentId, name }) => talentId || name);
+}
+
+export function activeItemFilters(
+    itemFilters: ItemFilterConfig[],
+): ItemFilterConfig[] {
+    return itemFilters.filter((filter) => Object.values(filter).some(Boolean));
+}
+
+export function needsCombatantInfo(
+    talentFilters: TalentFilterConfig[],
+    itemFilters: ItemFilterConfig[],
+): boolean {
+    return talentFilters.length > 0 || itemFilters.length > 0;
+}
+
 export interface NullCharacterRankings extends CharacterRankings {
     filteredCount: number;
 }
@@ -205,11 +224,12 @@ const getRankingsQuery = /* GraphQL */ `
         $metric: CharacterRankingMetricType
         $region: String
         $specName: String
+        $includeCombatantInfo: Boolean!
     ) {
         worldData {
             encounter(id: $encounter) {
                 characterRankings(
-                    includeCombatantInfo: true
+                    includeCombatantInfo: $includeCombatantInfo
                     difficulty: $difficulty
                     className: $klassName
                     page: $page
@@ -235,8 +255,8 @@ const getRankingsInternal = cache(async function getRankingsInternal(
     talentFiltersJson: string,
     itemFiltersJson: string,
 ): Promise<NullCharacterRankings> {
-    const talentFilters: TalentFilterConfig[] = JSON.parse(talentFiltersJson);
-    const itemFilters: ItemFilterConfig[] = JSON.parse(itemFiltersJson);
+    const talentFilters = activeTalentFilters(JSON.parse(talentFiltersJson));
+    const itemFilters = activeItemFilters(JSON.parse(itemFiltersJson));
     let klassName: string | undefined;
     let specName: string | undefined;
 
@@ -267,6 +287,8 @@ const getRankingsInternal = cache(async function getRankingsInternal(
         }
     }
 
+    const includeCombatantInfo = needsCombatantInfo(talentFilters, itemFilters);
+
     async function getPage() {
         "use cache: remote";
 
@@ -286,6 +308,7 @@ const getRankingsInternal = cache(async function getRankingsInternal(
             specName,
             page,
             region,
+            includeCombatantInfo,
         });
 
         const result: TrimmedData = {
@@ -309,6 +332,7 @@ const getRankingsInternal = cache(async function getRankingsInternal(
             klassName,
             specName,
             page,
+            includeCombatantInfo,
             bytes: Buffer.byteLength(JSON.stringify(result)),
         });
 
