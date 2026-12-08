@@ -9,25 +9,21 @@ interface ParamTypeMeta {
 }
 
 interface ParamTypeString extends ParamTypeMeta {
-    name: string;
     type: "string";
     default: string | null;
 }
 
 interface ParamTypeNumber extends ParamTypeMeta {
-    name: string;
     type: "number";
     default: number | null;
 }
 
 interface ParamTypeTalentFilter extends ParamTypeMeta {
-    name: string;
     type: "talentFilter";
     default: TalentFilterConfig[] | null;
 }
 
 interface ParamTypeItemFilters extends ParamTypeMeta {
-    name: string;
     type: "itemFilters";
     // Defaults to an ItemFilterConfig[] array
     default: ItemFilterConfig[] | null;
@@ -61,77 +57,66 @@ type ParamType =
 
 export const paramTypes = Object.freeze({
     region: {
-        name: "region",
         type: "string",
         default: null,
         canonical: true,
         indexable: false,
     },
     zone: {
-        name: "zone",
         type: "number",
         default: 46, // The Voidspire
         canonical: true,
         indexable: true,
     },
     encounter: {
-        name: "encounter",
         type: "number",
         default: 3176, // Imperator Averzian
         canonical: true,
         indexable: true,
     },
     difficulty: {
-        name: "difficulty",
         type: "number",
         default: 5, // Mythic
         canonical: true,
         indexable: true,
     },
     partition: {
-        name: "partition",
         type: "number",
         default: null, // Let the API decide
         canonical: true,
         indexable: false,
     },
     metric: {
-        name: "metric",
         type: "string",
         default: "dps",
         canonical: true,
         indexable: false,
     },
     classId: {
-        name: "class",
         type: "number",
         default: null,
         canonical: true,
         indexable: false,
     },
     specId: {
-        name: "spec",
         type: "number",
         default: null,
         canonical: true,
         indexable: false,
     },
     page: {
-        name: "page",
         type: "number",
         default: 1,
         canonical: false,
         indexable: false,
     },
     talents: {
-        name: "talents",
         type: "talentFilter",
         default: new Array<TalentFilterConfig>(),
         canonical: true,
         indexable: false,
     },
     itemFilters: {
-        name: "items",
         type: "itemFilters",
         default: new Array<ItemFilterConfig>(),
         canonical: true,
@@ -143,8 +128,7 @@ type ParamTypes = typeof paramTypes;
 export type ParamKey = keyof ParamTypes;
 type ParamTypeType<T extends ParamKey> = ParamTypes[T]["type"];
 type ParamTypeDefault<T extends ParamKey> = ParamTypes[T]["default"];
-export type ParamName = ParamTypes[ParamKey]["name"];
-export type RawParams = Record<ParamName, string>;
+export type RawParams = Partial<Record<ParamKey, string>>;
 // Extract type for each property from the above
 export type ParsedParams = {
     [K in ParamKey]:
@@ -159,20 +143,18 @@ export type ParsedParams = {
 };
 
 export function parseParams(
-    params:
-        URLSearchParams | ReadonlyURLSearchParams | { [key: string]: string },
+    params: URLSearchParams | ReadonlyURLSearchParams | RawParams,
 ): ParsedParams {
-    const getParam =
+    const getParam = (key: ParamKey) =>
         params instanceof URLSearchParams ||
         params instanceof ReadonlyURLSearchParams
-            ? params.get.bind(params)
-            : (key: keyof ParamTypes) => params[key];
+            ? params.get(key)
+            : params[key];
 
-    const parsedParams = {} as Record<string, unknown>;
+    const parsedParams: Partial<Record<ParamKey, unknown>> = {};
 
-    for (const [key, { type, default: defaultValue }] of Object.entries(
-        paramTypes,
-    )) {
+    for (const key of Object.keys(paramTypes) as ParamKey[]) {
+        const { type, default: defaultValue } = paramTypes[key];
         const value = getParam(key);
 
         if (value == null) {
@@ -184,17 +166,17 @@ export function parseParams(
                     `${key} is not a valid number`,
                 );
             }
-            parsedParams[key as ParamName] = numValue;
+            parsedParams[key] = numValue;
         } else if (type === "talentFilter" || type === "itemFilters") {
             try {
-                parsedParams[key as ParamName] = JSON.parse(value);
+                parsedParams[key] = JSON.parse(value);
             } catch {
                 throw new MalformedUrlParameterError(
                     `${key} is not a valid JSON`,
                 );
             }
         } else {
-            parsedParams[key as ParamName] = value;
+            parsedParams[key] = value;
         }
     }
 

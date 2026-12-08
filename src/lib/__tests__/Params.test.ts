@@ -1,4 +1,9 @@
-import { type ParsedParams, parseParams, toParams } from "../Params";
+import {
+    type ParsedParams,
+    parseParams,
+    type RawParams,
+    toParams,
+} from "../Params";
 
 describe("Params utils", () => {
     test("parseParams returns defaults when params missing", () => {
@@ -45,6 +50,44 @@ describe("Params utils", () => {
         const sp = toParams(params);
         const roundTripped = parseParams(sp);
         expect(roundTripped).toEqual(params);
+    });
+
+    test("classId, specId and itemFilters use their own names as URL keys", () => {
+        const itemFilters = [
+            {
+                name: "helm",
+                id: "1",
+                permanentEnchant: "",
+                temporaryEnchant: "",
+                bonusId: "",
+                gemId: "",
+            },
+        ];
+        const params = {
+            ...parseParams(new URLSearchParams()),
+            classId: 5,
+            specId: 6,
+            itemFilters,
+        } satisfies ParsedParams;
+
+        const sp = toParams(params);
+        expect([...sp.keys()].sort()).toEqual([
+            "classId",
+            "itemFilters",
+            "specId",
+        ]);
+
+        const raw: RawParams = Object.fromEntries(sp);
+        expect(raw).toEqual({
+            classId: "5",
+            specId: "6",
+            itemFilters: JSON.stringify(itemFilters),
+        });
+
+        const parsed = parseParams(raw);
+        expect(parsed.classId).toBe(5);
+        expect(parsed.specId).toBe(6);
+        expect(parsed.itemFilters).toEqual(itemFilters);
     });
 
     test("toParams omits defaults", () => {
