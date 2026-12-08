@@ -31,7 +31,7 @@ interface WclServer {
 }
 
 interface WclTalent {
-    name: string;
+    name?: string;
     id: number;
     talentID: number;
     points: number;
@@ -44,12 +44,12 @@ interface WclGem {
 }
 
 interface WclGear {
-    name: string;
+    name?: string;
     quality: string;
     id: number;
     icon: string;
     itemLevel: string;
-    bonusIDs: string[];
+    bonusIDs?: string[];
     gems?: WclGem[];
     permanentEnchant?: string;
     temporaryEnchant?: string;
@@ -194,7 +194,7 @@ export function trimCharacterRankings({
 export function activeTalentFilters(
     talentFilters: TalentFilterConfig[],
 ): TalentFilterConfig[] {
-    return talentFilters.filter(({ talentId, name }) => talentId || name);
+    return talentFilters.filter(({ talentId }) => talentId);
 }
 
 export function activeItemFilters(
@@ -349,7 +349,7 @@ const getRankingsInternal = cache(async function getRankingsInternal(
         throw new UnsupportedQueryError(pageRankings.error);
     }
 
-    let characterRankings: NullCharacterRankings =
+    const characterRankings: NullCharacterRankings =
         pageRankings == null
             ? {
                   page,
@@ -360,100 +360,78 @@ const getRankingsInternal = cache(async function getRankingsInternal(
               }
             : { ...pageRankings, filteredCount: pageRankings.count };
 
-    if (talentFilters.length > 0) {
-        const rankings = characterRankings.rankings.reduce((acc, ranking) => {
-            const matches = talentFilters.every((filter) =>
-                ranking.talents.some((talent) =>
-                    filter.talentId
-                        ? `${talent.talentID}` === filter.talentId
-                        : filter.name
-                          ? talent.name
-                                .toLowerCase()
-                                .includes(filter.name.toLowerCase())
-                          : false,
-                ),
-            );
-
-            if (matches) {
-                return [...acc, ranking];
-            }
-
-            return acc;
-        }, new Array<Ranking>());
-
-        characterRankings = {
-            ...characterRankings,
-            filteredCount: rankings.length,
-            rankings,
-        };
-    }
-
-    if (itemFilters.length > 0) {
-        const rankings = characterRankings.rankings.reduce((acc, ranking) => {
-            const matches = itemFilters.every((filter) =>
-                ranking.gear.some((gear) => {
-                    if (filter.id) {
-                        if (`${gear.id}` !== filter.id) {
-                            return false;
-                        }
-                    } else if (filter.name) {
-                        if (
-                            !gear.name
-                                .toLowerCase()
-                                .includes(filter.name.toLowerCase())
-                        ) {
-                            return false;
-                        }
-                    }
-
-                    if (filter.permanentEnchant) {
-                        if (gear.permanentEnchant !== filter.permanentEnchant) {
-                            return false;
-                        }
-                    }
-
-                    if (filter.temporaryEnchant) {
-                        if (gear.temporaryEnchant !== filter.temporaryEnchant) {
-                            return false;
-                        }
-                    }
-
-                    if (filter.gemId) {
-                        if (!gear.gems?.some(({ id }) => id === filter.gemId)) {
-                            return false;
-                        }
-                    }
-
-                    if (filter.bonusId) {
-                        if (
-                            !gear.bonusIDs.some(
-                                (bonusId) => bonusId === filter.bonusId,
-                            )
-                        ) {
-                            return false;
-                        }
-                    }
-
-                    return true;
-                }),
-            );
-
-            if (matches) {
-                return [...acc, ranking];
-            }
-
-            return acc;
-        }, new Array<Ranking>());
-
-        characterRankings = {
-            ...characterRankings,
-            filteredCount: rankings.length,
-            rankings,
-        };
-    }
-
-    return characterRankings;
+    return filterRankings(characterRankings, talentFilters, itemFilters);
 });
+
+function includesIgnoringCase(haystack: string | undefined, needle: string) {
+    return haystack?.toLowerCase().includes(needle.toLowerCase()) ?? false;
+}
+
+function matchesTalentFilter(ranking: Ranking, filter: TalentFilterConfig) {
+    return ranking.talents.some(
+        (talent) => `${talent.talentID}` === filter.talentId,
+    );
+}
+
+function matchesItemFilter(ranking: Ranking, filter: ItemFilterConfig) {
+    return ranking.gear.some((gear) => {
+        if (filter.id) {
+            if (`${gear.id}` !== filter.id) {
+                return false;
+            }
+        } else if (filter.name) {
+            if (!includesIgnoringCase(gear.name, filter.name)) {
+                return false;
+            }
+        }
+
+        if (filter.permanentEnchant) {
+            if (gear.permanentEnchant !== filter.permanentEnchant) {
+                return false;
+            }
+        }
+
+        if (filter.temporaryEnchant) {
+            if (gear.temporaryEnchant !== filter.temporaryEnchant) {
+                return false;
+            }
+        }
+
+        if (filter.gemId) {
+            if (!gear.gems?.some(({ id }) => id === filter.gemId)) {
+                return false;
+            }
+        }
+
+        if (filter.bonusId) {
+            if (!gear.bonusIDs?.some((bonusId) => bonusId === filter.bonusId)) {
+                return false;
+            }
+        }
+
+        return true;
+    });
+}
+
+export function filterRankings(
+    characterRankings: NullCharacterRankings,
+    talentFilters: TalentFilterConfig[],
+    itemFilters: ItemFilterConfig[],
+): NullCharacterRankings {
+    if (talentFilters.length === 0 && itemFilters.length === 0) {
+        return characterRankings;
+    }
+
+    const rankings = characterRankings.rankings.filter(
+        (ranking) =>
+            talentFilters.every((filter) =>
+                matchesTalentFilter(ranking, filter),
+            ) &&
+            itemFilters.every((filter) => matchesItemFilter(ranking, filter)),
+    );
+
+    return { ...characterRankings, filteredCount: rankings.length, rankings };
+}
 
 async function getRankings({
     difficulty,
