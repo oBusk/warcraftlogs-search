@@ -194,7 +194,7 @@ export function trimCharacterRankings({
 export function activeTalentFilters(
     talentFilters: TalentFilterConfig[],
 ): TalentFilterConfig[] {
-    return talentFilters.filter(({ talentId, name }) => talentId || name);
+    return talentFilters.filter(({ talentId }) => talentId);
 }
 
 export function activeItemFilters(
@@ -368,12 +368,8 @@ function includesIgnoringCase(haystack: string | undefined, needle: string) {
 }
 
 function matchesTalentFilter(ranking: Ranking, filter: TalentFilterConfig) {
-    return ranking.talents.some((talent) =>
-        filter.talentId
-            ? `${talent.talentID}` === filter.talentId
-            : filter.name
-              ? includesIgnoringCase(talent.name, filter.name)
-              : false,
+    return ranking.talents.some(
+        (talent) => `${talent.talentID}` === filter.talentId,
     );
 }
 

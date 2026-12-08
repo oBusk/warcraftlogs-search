@@ -165,10 +165,21 @@ describe("needsCombatantInfo", () => {
 });
 
 describe("activeTalentFilters", () => {
-    test("drops filters without a talentId or name", () => {
+    test("drops filters without a talentId", () => {
         expect(
-            activeTalentFilters([{}, { name: "" }, { talentId: "20" }]),
+            activeTalentFilters([
+                {},
+                { name: "" },
+                { name: "Pyro" },
+                { talentId: "20" },
+            ]),
         ).toEqual([{ talentId: "20" }]);
+    });
+
+    test("leaves nothing to fetch combatant info for with only name filters", () => {
+        expect(
+            needsCombatantInfo(activeTalentFilters([{ name: "Pyro" }]), []),
+        ).toBe(false);
     });
 });
 
@@ -225,13 +236,13 @@ describe("filterRankings", () => {
         return { ...trimmed, filteredCount: trimmed.count };
     }
 
-    test("matches a talent by name, ignoring talents without a name", () => {
+    test("matches a talent by id", () => {
         const result = filterRankings(
             rankingsWith([
                 { name: undefined, talentID: 1 },
-                { name: "Pyroblast", talentID: 2 },
+                { name: undefined, talentID: 2 },
             ]),
-            [{ name: "pyro" }],
+            [{ talentId: "2" }],
             [],
         );
 
@@ -239,10 +250,10 @@ describe("filterRankings", () => {
         expect(result.filteredCount).toBe(1);
     });
 
-    test("does not match a name filter when no talent has a name", () => {
+    test("does not match a talent id the ranking lacks", () => {
         const result = filterRankings(
             rankingsWith([{ name: undefined, talentID: 1 }]),
-            [{ name: "Pyro" }],
+            [{ talentId: "2" }],
             [],
         );
 
@@ -282,11 +293,11 @@ describe("filterRankings", () => {
 
     test("requires both talent and item filters to match", () => {
         const input = rankingsWith(
-            [{ name: "Pyroblast", talentID: 2 }],
+            [{ name: undefined, talentID: 2 }],
             [{ name: "Helm", id: 1 }],
         );
-        const talentMatch = [{ name: "Pyro" }];
-        const talentMiss = [{ name: "Frostbolt" }];
+        const talentMatch = [{ talentId: "2" }];
+        const talentMiss = [{ talentId: "3" }];
         const itemMatch = [{ ...emptyItemFilter, name: "Helm" }];
         const itemMiss = [{ ...emptyItemFilter, name: "Boots" }];
 
