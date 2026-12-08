@@ -90,6 +90,9 @@ Copy `.env.local.example` to `.env.local` and fill in values.
 
 - `getGameData()` fetches zones, classes, and regions as **one** remote entry. Do not split into separate caches.
 - The OAuth token in `wclFetch.ts` uses in-memory `"use cache"` (not `: remote`). Do not add `: remote`.
+- Runtime Cache bills in 8 KB units per read and write, so entry size matters as much as entry count. Keep remote entries small.
+- Rankings request `includeCombatantInfo` (talents and gear) only when talent or item filters are set; unfiltered pages, which crawlers hit, stay a few KB instead of ~350 KB.
+- Talents are cached per class/spec (`nullGetTalents.ts`), not as the whole ~450 KB Raidbots talent tree.
 - The `rankings` profile uses `revalidate === expire` (no stale-while-revalidate).
 - Remote-cached functions call `cacheTag()` (`"gamedata"`, `"rankings"`) for observability and `expireTag` purging.
 

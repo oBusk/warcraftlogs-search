@@ -1,8 +1,7 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { MalformedUrlParameterError } from "./Errors";
-import {
-    getLiteTalentTrees,
-    type LiteTalentNode,
-} from "./raidbots/getLiteTalentTrees";
+import { getTalentTrees } from "./raidbots/getTalentTrees";
+import { type TalentNode } from "./raidbots/TalentTree";
 import { getClass } from "./wcl/gameData";
 
 /**
@@ -23,29 +22,37 @@ export async function nullGetTalents(
     /** According to WCL (which seems to match with WoW) */
     specId: number,
 ) {
-    const [{ className, specName }, talentTrees] = await Promise.all([
-        getClass(classId).then((klass) => {
-            if (klass == null) {
-                throw new MalformedUrlParameterError(
-                    `Could not find class with id ${classId}`,
-                );
-            }
+    const klass = await getClass(classId);
 
-            const spec = klass.specs.find(({ id }) => `${id}` === `${specId}`);
+    const spec = klass.specs.find(({ id }) => `${id}` === `${specId}`);
 
-            if (spec == null) {
-                throw new MalformedUrlParameterError(
-                    `Could not find spec with id ${specId} for class ${klass.name}`,
-                );
-            }
+    if (spec == null) {
+        throw new MalformedUrlParameterError(
+            `Could not find spec with id ${specId} for class ${klass.name}`,
+        );
+    }
 
-            return {
-                className: klass.name,
-                specName: spec.name,
-            };
-        }),
-        getLiteTalentTrees(),
-    ]);
+    const talents = await getSpecTalents(klass.name, spec.name);
+
+    if (talents == null) {
+        throw new MalformedUrlParameterError(
+            `No talent tree found for classId: ${classId}, specId: ${specId}`,
+        );
+    }
+
+    return talents;
+}
+
+async function getSpecTalents(
+    className: string,
+    specName: string,
+): Promise<NullTalent[] | null> {
+    "use cache: remote";
+
+    cacheLife("patch");
+    cacheTag("talents");
+
+    const talentTrees = await getTalentTrees();
 
     const talentTree = talentTrees.find(
         // Use names because WarcarftLogs IDs does not match with Raidbots IDs
@@ -53,9 +60,7 @@ export async function nullGetTalents(
     );
 
     if (talentTree == null) {
-        throw new MalformedUrlParameterError(
-            `No talent tree found for classId: ${classId}, specId: ${specId}`,
-        );
+        return null;
     }
 
     const { classNodes, specNodes, heroNodes, subTreeNodes } = talentTree;
@@ -81,10 +86,16 @@ export async function nullGetTalents(
         }
     });
 
+    console.log("[talents-cache] miss", {
+        className,
+        specName,
+        bytes: Buffer.byteLength(JSON.stringify(deduplicated)),
+    });
+
     return deduplicated;
 }
 
-function talentNodesToNullTalents(talentNodes: LiteTalentNode[]): NullTalent[] {
+function talentNodesToNullTalents(talentNodes: TalentNode[]): NullTalent[] {
     return talentNodes.flatMap((talentNode): NullTalent[] => {
         const entries = talentNode.entries;
 

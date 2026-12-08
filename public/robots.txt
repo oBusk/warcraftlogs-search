@@ -5,9 +5,9 @@ Disallow: /talents
 Disallow: /*page=
 Disallow: /*pages=
 Disallow: /*partition=
-Disallow: /*classId=
-Disallow: /*specId=
+Disallow: /*class=
+Disallow: /*spec=
 Disallow: /*talents=
-Disallow: /*itemFilters=
+Disallow: /*items=
 Disallow: /*region=
 Disallow: /*metric=

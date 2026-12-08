@@ -205,11 +205,12 @@ const getRankingsQuery = /* GraphQL */ `
         $metric: CharacterRankingMetricType
         $region: String
         $specName: String
+        $includeCombatantInfo: Boolean!
     ) {
         worldData {
             encounter(id: $encounter) {
                 characterRankings(
-                    includeCombatantInfo: true
+                    includeCombatantInfo: $includeCombatantInfo
                     difficulty: $difficulty
                     className: $klassName
                     page: $page
@@ -267,6 +268,9 @@ const getRankingsInternal = cache(async function getRankingsInternal(
         }
     }
 
+    const includeCombatantInfo =
+        talentFilters.length > 0 || itemFilters.length > 0;
+
     async function getPage() {
         "use cache: remote";
 
@@ -286,6 +290,7 @@ const getRankingsInternal = cache(async function getRankingsInternal(
             specName,
             page,
             region,
+            includeCombatantInfo,
         });
 
         const result: TrimmedData = {
@@ -309,6 +314,7 @@ const getRankingsInternal = cache(async function getRankingsInternal(
             klassName,
             specName,
             page,
+            includeCombatantInfo,
             bytes: Buffer.byteLength(JSON.stringify(result)),
         });
 
