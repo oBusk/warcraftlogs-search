@@ -203,7 +203,7 @@ describe("filterRankings", () => {
 
     function rankingsWith(
         talents: { name?: string; talentID: number }[],
-        gear: { name?: string; id: number }[] = [],
+        gear: { name?: string; id: number; bonusIDs?: string[] }[] = [],
     ) {
         const trimmed = trimCharacterRankings({
             ...rawCharacterRankings,
@@ -268,6 +268,37 @@ describe("filterRankings", () => {
         );
 
         expect(result.rankings).toHaveLength(0);
+    });
+
+    test("does not match a bonus id filter on gear without bonus ids", () => {
+        const result = filterRankings(
+            rankingsWith([], [{ name: "Helm", id: 1, bonusIDs: undefined }]),
+            [],
+            [{ ...emptyItemFilter, bonusId: "1" }],
+        );
+
+        expect(result.rankings).toHaveLength(0);
+    });
+
+    test("requires both talent and item filters to match", () => {
+        const input = rankingsWith(
+            [{ name: "Pyroblast", talentID: 2 }],
+            [{ name: "Helm", id: 1 }],
+        );
+        const talentMatch = [{ name: "Pyro" }];
+        const talentMiss = [{ name: "Frostbolt" }];
+        const itemMatch = [{ ...emptyItemFilter, name: "Helm" }];
+        const itemMiss = [{ ...emptyItemFilter, name: "Boots" }];
+
+        expect(
+            filterRankings(input, talentMatch, itemMatch).filteredCount,
+        ).toBe(1);
+        expect(filterRankings(input, talentMatch, itemMiss).filteredCount).toBe(
+            0,
+        );
+        expect(filterRankings(input, talentMiss, itemMatch).filteredCount).toBe(
+            0,
+        );
     });
 
     test("returns the input unchanged without filters", () => {

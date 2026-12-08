@@ -49,7 +49,7 @@ interface WclGear {
     id: number;
     icon: string;
     itemLevel: string;
-    bonusIDs: string[];
+    bonusIDs?: string[];
     gems?: WclGem[];
     permanentEnchant?: string;
     temporaryEnchant?: string;
@@ -408,7 +408,7 @@ function matchesItemFilter(ranking: Ranking, filter: ItemFilterConfig) {
         }
 
         if (filter.bonusId) {
-            if (!gear.bonusIDs.some((bonusId) => bonusId === filter.bonusId)) {
+            if (!gear.bonusIDs?.some((bonusId) => bonusId === filter.bonusId)) {
                 return false;
             }
         }
