@@ -142,6 +142,56 @@ export type ParsedParams = {
         | ParamTypeDefault<K>;
 };
 
+const filterFieldsByType = {
+    talentFilter: ["name", "talentId"],
+    itemFilters: [
+        "name",
+        "id",
+        "permanentEnchant",
+        "temporaryEnchant",
+        "bonusId",
+        "gemId",
+    ],
+} as const satisfies {
+    talentFilter: readonly (keyof TalentFilterConfig)[];
+    itemFilters: readonly (keyof ItemFilterConfig)[];
+};
+
+function parseFilterArray(
+    key: ParamKey,
+    json: unknown,
+    fields: readonly string[],
+): unknown[] {
+    if (!Array.isArray(json)) {
+        throw new MalformedUrlParameterError(`${key} is not an array`);
+    }
+
+    json.forEach((entry: unknown, index) => {
+        if (
+            typeof entry !== "object" ||
+            entry === null ||
+            Array.isArray(entry)
+        ) {
+            throw new MalformedUrlParameterError(
+                `${key}[${index}] is not an object`,
+            );
+        }
+
+        for (const field of fields) {
+            const fieldValue: unknown = (entry as Record<string, unknown>)[
+                field
+            ];
+            if (fieldValue !== undefined && typeof fieldValue !== "string") {
+                throw new MalformedUrlParameterError(
+                    `${key}[${index}].${field} is not a string`,
+                );
+            }
+        }
+    });
+
+    return json;
+}
+
 export function parseParams(
     params: URLSearchParams | ReadonlyURLSearchParams | RawParams,
 ): ParsedParams {
@@ -168,13 +218,19 @@ export function parseParams(
             }
             parsedParams[key] = numValue;
         } else if (type === "talentFilter" || type === "itemFilters") {
+            let json: unknown;
             try {
-                parsedParams[key] = JSON.parse(value);
+                json = JSON.parse(value);
             } catch {
                 throw new MalformedUrlParameterError(
                     `${key} is not a valid JSON`,
                 );
             }
+            parsedParams[key] = parseFilterArray(
+                key,
+                json,
+                filterFieldsByType[type],
+            );
         } else {
             parsedParams[key] = value;
         }

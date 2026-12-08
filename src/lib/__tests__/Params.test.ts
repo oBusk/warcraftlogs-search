@@ -167,6 +167,46 @@ describe("Params utils", () => {
         ).toThrow("Malformed parameter: talents is not a valid JSON");
     });
 
+    test.each([
+        ["talents", '{"a":1}', "talents is not an array"],
+        ["talents", "null", "talents is not an array"],
+        ["itemFilters", '"helm"', "itemFilters is not an array"],
+        ["talents", "[1]", "talents[0] is not an object"],
+        ["talents", "[null]", "talents[0] is not an object"],
+        ["itemFilters", '[{"name":"a"},[]]', "itemFilters[1] is not an object"],
+        ["talents", '[{"name":5}]', "talents[0].name is not a string"],
+        [
+            "talents",
+            '[{"talentId":null}]',
+            "talents[0].talentId is not a string",
+        ],
+        ["itemFilters", '[{"id":1}]', "itemFilters[0].id is not a string"],
+        [
+            "itemFilters",
+            '[{"name":"a","gemId":{}}]',
+            "itemFilters[0].gemId is not a string",
+        ],
+    ] as const)(
+        "parseParams rejects malformed %s=%s",
+        (key, value, message) => {
+            expect(() =>
+                parseParams(new URLSearchParams({ [key]: value })),
+            ).toThrow(`Malformed parameter: ${message}`);
+        },
+    );
+
+    test("parseParams accepts filters with absent fields", () => {
+        const parsed = parseParams(
+            new URLSearchParams({
+                talents: '[{"name":"a"},{}]',
+                itemFilters: '[{"id":"1"}]',
+            }),
+        );
+
+        expect(parsed.talents).toEqual([{ name: "a" }, {}]);
+        expect(parsed.itemFilters).toEqual([{ id: "1" }]);
+    });
+
     test("parseParams decodes JSON params", () => {
         const filters = [
             {
