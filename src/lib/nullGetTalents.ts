@@ -49,7 +49,6 @@ async function getSpecTalents(
 ): Promise<NullTalent[] | null> {
     "use cache: remote";
 
-    cacheLife("patch");
     cacheTag("talents");
 
     const talentTrees = await getTalentTrees();
@@ -60,8 +59,11 @@ async function getSpecTalents(
     );
 
     if (talentTree == null) {
+        cacheLife("minutes");
         return null;
     }
+
+    cacheLife("patch");
 
     const { classNodes, specNodes, heroNodes, subTreeNodes } = talentTree;
 

@@ -191,6 +191,13 @@ export function trimCharacterRankings({
     return { page, hasMorePages, count, rankings: rankings.map(trimRanking) };
 }
 
+export function needsCombatantInfo(
+    talentFilters: TalentFilterConfig[],
+    itemFilters: ItemFilterConfig[],
+): boolean {
+    return talentFilters.length > 0 || itemFilters.length > 0;
+}
+
 export interface NullCharacterRankings extends CharacterRankings {
     filteredCount: number;
 }
@@ -268,8 +275,7 @@ const getRankingsInternal = cache(async function getRankingsInternal(
         }
     }
 
-    const includeCombatantInfo =
-        talentFilters.length > 0 || itemFilters.length > 0;
+    const includeCombatantInfo = needsCombatantInfo(talentFilters, itemFilters);
 
     async function getPage() {
         "use cache: remote";
