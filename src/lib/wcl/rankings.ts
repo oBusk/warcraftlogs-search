@@ -191,6 +191,18 @@ export function trimCharacterRankings({
     return { page, hasMorePages, count, rankings: rankings.map(trimRanking) };
 }
 
+export function activeTalentFilters(
+    talentFilters: TalentFilterConfig[],
+): TalentFilterConfig[] {
+    return talentFilters.filter(({ talentId, name }) => talentId || name);
+}
+
+export function activeItemFilters(
+    itemFilters: ItemFilterConfig[],
+): ItemFilterConfig[] {
+    return itemFilters.filter((filter) => Object.values(filter).some(Boolean));
+}
+
 export function needsCombatantInfo(
     talentFilters: TalentFilterConfig[],
     itemFilters: ItemFilterConfig[],
@@ -243,8 +255,8 @@ const getRankingsInternal = cache(async function getRankingsInternal(
     talentFiltersJson: string,
     itemFiltersJson: string,
 ): Promise<NullCharacterRankings> {
-    const talentFilters: TalentFilterConfig[] = JSON.parse(talentFiltersJson);
-    const itemFilters: ItemFilterConfig[] = JSON.parse(itemFiltersJson);
+    const talentFilters = activeTalentFilters(JSON.parse(talentFiltersJson));
+    const itemFilters = activeItemFilters(JSON.parse(itemFiltersJson));
     let klassName: string | undefined;
     let specName: string | undefined;
 

@@ -1,7 +1,12 @@
 /**
  * @jest-environment node
  */
-import { needsCombatantInfo, trimCharacterRankings } from "../rankings";
+import {
+    activeItemFilters,
+    activeTalentFilters,
+    needsCombatantInfo,
+    trimCharacterRankings,
+} from "../rankings";
 
 const rawRanking = {
     name: "Someone",
@@ -155,5 +160,32 @@ describe("needsCombatantInfo", () => {
 
     test("is true with an item filter", () => {
         expect(needsCombatantInfo([], [itemFilter])).toBe(true);
+    });
+});
+
+describe("activeTalentFilters", () => {
+    test("drops filters without a talentId or name", () => {
+        expect(
+            activeTalentFilters([{}, { name: "" }, { talentId: "20" }]),
+        ).toEqual([{ talentId: "20" }]);
+    });
+});
+
+describe("activeItemFilters", () => {
+    const emptyItemFilter = {
+        name: "",
+        id: "",
+        permanentEnchant: "",
+        temporaryEnchant: "",
+        bonusId: "",
+        gemId: "",
+    };
+
+    test("drops filters with every field empty", () => {
+        const gemFilter = { ...emptyItemFilter, gemId: "5" };
+
+        expect(activeItemFilters([emptyItemFilter, gemFilter])).toEqual([
+            gemFilter,
+        ]);
     });
 });
