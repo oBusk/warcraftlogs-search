@@ -14,5 +14,8 @@
             "Bash(vercel --prod *)",
             "Bash(vercel env *)"
         ]
+    },
+    "enabledPlugins": {
+        "vercel@claude-plugins-official": true
     }
 }
